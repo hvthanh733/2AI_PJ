@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Trang khách quét QR vào để điền thông tin xuất hóa đơn -->
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xuất hóa đơn điện tử</title>
@@ -104,7 +105,6 @@ function tick(){
   }
 }
 tick();setInterval(tick,1000);
-// Gọi API có giới hạn thời gian, để không bị treo mãi khi máy chủ chậm
 async function post(url,body,ms=30000){
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
   try{return await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal})}
@@ -112,8 +112,6 @@ async function post(url,body,ms=30000){
 }
 const SLOW='Máy chủ phản hồi quá lâu hoặc mất kết nối. Hãy tải lại trang rồi thử lại.';
 function show(blob){const u=URL.createObjectURL(blob);pdf.src=u;dl.href=u;dl._blob=blob;box.hidden=false}
-// Trên điện thoại, Safari không tải file theo kiểu thường mà chỉ mở PDF ra xem.
-// Vì vậy mở bảng chia sẻ của máy để người dùng chọn "Lưu vào Tệp".
 const MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(MOBILE)dl.textContent='Tải về / Lưu vào Tệp';
 dl.addEventListener('click',async e=>{
@@ -131,7 +129,7 @@ if(f)f.onsubmit=async e=>{
   try{
     const v=id=>document.getElementById(id).value;
     const r=await post('/api/einvoice/issue',{order:MA,tax_code:v('taxCode'),company:v('companyName'),address:v('companyAddr'),buyer:v('buyerName'),phone:v('phone'),email:v('recvEmail'),payment:v('payment'),note:v('note')});
-    if(r.status===409){location.reload();return}  // đã xuất rồi: tải lại để hiện ô xem lại bằng MST
+    if(r.status===409){location.reload();return}
     if(!r.ok){msg.className='bad';msg.textContent=r.status>=500?'Máy chủ đang lỗi, hãy thử lại sau ít phút.':((await r.text())||'Gửi không thành công.');btn.disabled=false;return}
     msg.className='ok';msg.textContent='Đã xuất hóa đơn điện tử. Bản thể hiện ở bên dưới.';
     f.hidden=true;show(await r.blob());
